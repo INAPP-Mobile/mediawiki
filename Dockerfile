@@ -26,8 +26,10 @@
 #   deploy lands on a working wiki (same silent-install shape as the
 #   GLPI template's all-five GLPI_DB_* vars, proven 2026-11-03).
 # - LocalSettings.php is written straight to the volume
-#   (--confpath=/data) and symlinked into the docroot, so redeploys
-#   never re-run the installer and never lose the secret keys.
+#   (--confpath=/data) and copied into the docroot on every boot, so
+#   redeploys never re-run the installer and never lose the secret
+#   keys. (A symlink did not work: MediaWiki 1.43 reported
+#   "LocalSettings.php not found" with a valid symlink in place.)
 # - $wgServer is re-derived from the live RAILWAY_PUBLIC_DOMAIN on
 #   every boot (Spliit/Grist lesson) — the first boot may run before
 #   any domain attaches, and deriving every boot picks it up later.

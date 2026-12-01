@@ -67,13 +67,10 @@ if [ ! -f /data/LocalSettings.php ]; then
     "${MW_ADMIN_USER:-Admin}"
 fi
 
-# 4. LocalSettings.php lives on the volume; symlink it into the docroot.
-if [ ! -L /var/www/html/LocalSettings.php ]; then
-  rm -f /var/www/html/LocalSettings.php
-  ln -s /data/LocalSettings.php /var/www/html/LocalSettings.php
-fi
-echo "LocalSettings state: $(ls -la /data/LocalSettings.php /var/www/html/LocalSettings.php 2>&1 | tr '\n' ';')"
+# 4. (LocalSettings.php is copied into the docroot in step 5b, after
+#    the $wgServer/$wgScriptPath seds — the copy must follow the edits.)
 echo "Volume contents: $(ls /data/ 2>&1 | tr '\n' ' ')"
+runuser -u www-data -- php -r 'var_dump(is_readable("/data/LocalSettings.php"));' 2>&1 || true
 
 # 5. Re-derive $wgServer from the live public domain on every boot,
 #    and force $wgScriptPath to "" (root install — heals the first
@@ -82,6 +79,16 @@ if [ -n "$RAILWAY_PUBLIC_DOMAIN" ]; then
   sed -i "s|^\$wgServer = .*|\$wgServer = \"https://${RAILWAY_PUBLIC_DOMAIN}\";|" /data/LocalSettings.php
 fi
 sed -i 's|^\$wgScriptPath = .*|$wgScriptPath = "";|' /data/LocalSettings.php
+
+# 5b. Copy the volume's LocalSettings.php into the docroot on every
+#     boot. A symlink to /data/LocalSettings.php did NOT work —
+#     MediaWiki 1.43 still reported "LocalSettings.php not found" with
+#     a valid symlink in place (2026-12-01); a real file in the docroot
+#     is the robust shape. /data stays the source of truth.
+rm -f /var/www/html/LocalSettings.php
+cp /data/LocalSettings.php /var/www/html/LocalSettings.php
+echo "LocalSettings state: $(ls -la /data/LocalSettings.php /var/www/html/LocalSettings.php 2>&1 | tr '\n' ';')"
+runuser -u www-data -- php -r 'var_dump(is_readable("/var/www/html/LocalSettings.php"));' 2>&1 || true
 
 # 6. Apache MPM: log what is enabled, force prefork only (mod_php
 #    requires it), and verify the config before starting.

@@ -90,3 +90,4 @@ EXPOSE 8080
 ENTRYPOINT ["/railway-entrypoint.sh"]
 
 LABEL org.opencontainers.image.source="https://github.com/INAPP-Mobile/mediawiki"
+# Healthcheck note: /health is a static file so Railway healthcheck gets a 200.

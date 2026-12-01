@@ -72,6 +72,8 @@ if [ ! -L /var/www/html/LocalSettings.php ]; then
   rm -f /var/www/html/LocalSettings.php
   ln -s /data/LocalSettings.php /var/www/html/LocalSettings.php
 fi
+echo "LocalSettings state: $(ls -la /data/LocalSettings.php /var/www/html/LocalSettings.php 2>&1 | tr '\n' ';')"
+echo "Volume contents: $(ls /data/ 2>&1 | tr '\n' ' ')"
 
 # 5. Re-derive $wgServer from the live public domain on every boot,
 #    and force $wgScriptPath to "" (root install — heals the first

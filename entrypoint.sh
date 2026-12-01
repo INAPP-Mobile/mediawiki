@@ -65,6 +65,12 @@ if [ ! -f /data/LocalSettings.php ]; then
     --pass="$MW_ADMIN_PASSWORD" \
     "${MW_WIKI_NAME:-My Wiki}" \
     "${MW_ADMIN_USER:-Admin}"
+  # The installer runs as root and creates the SQLite files root-owned;
+  # Apache's www-data workers need write access to the DB + its
+  # journal files, or every request dies with DBConnectionError
+  # (found 2026-12-01 on the template-source install — the e2e service
+  # only worked because a later boot's chown had fixed it).
+  chown -R www-data:www-data /data
 fi
 
 # 4. (LocalSettings.php is copied into the docroot in step 5b, after
@@ -87,6 +93,7 @@ sed -i 's|^\$wgScriptPath = .*|$wgScriptPath = "";|' /data/LocalSettings.php
 #     is the robust shape. /data stays the source of truth.
 rm -f /var/www/html/LocalSettings.php
 cp /data/LocalSettings.php /var/www/html/LocalSettings.php
+chown www-data:www-data /var/www/html/LocalSettings.php
 echo "LocalSettings state: $(ls -la /data/LocalSettings.php /var/www/html/LocalSettings.php 2>&1 | tr '\n' ';')"
 runuser -u www-data -- php -r 'var_dump(is_readable("/var/www/html/LocalSettings.php"));' 2>&1 || true
 

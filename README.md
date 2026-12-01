@@ -1,6 +1,6 @@
 # MediaWiki
 
-[![Deploy on Railway](https://railway.app/button.svg)](https://railway.com/deploy/mediawiki-1?utm_campaign=mediawiki)
+[![Deploy on Railway](https://railway.app/button.svg)](https://railway.com/deploy/mediawiki-2?utm_campaign=mediawiki)
 
 ![MediaWiki main page](assets/mediawiki-main-page.png)
 

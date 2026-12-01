@@ -1,0 +1,1 @@
+{"MW_ADMIN_PASSWORD":{"description":"Password for the Admin wiki account created at first boot. Log in at Special:UserLogin with username Admin.","value":"${{secret(16)}}"}}

@@ -56,4 +56,4 @@ Baked internals: `MW_WIKI_NAME=My Wiki`, `MW_ADMIN_USER=Admin`, `MW_DB_NAME=medi
 - Runtime: MediaWiki 1.43.13 (PHP 8.3 + Apache) with SQLite.
 - Port: Railway's injected `PORT`, honored on every boot (default 8080).
 - Persistence: one Railway volume at `/data`.
-- Healthcheck: `/` (unauthenticated 200 when the wiki is ready; first boot takes a minute while the silent install runs).
+- Healthcheck: `/health` (static file in the docroot, unauthenticated 200 when Apache is up; first boot takes a minute while the silent install runs).

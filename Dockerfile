@@ -45,10 +45,10 @@
 # 2026-10-27). Uploads live under /data/images via a symlink from the
 # docroot images/ dir, so they survive redeploys.
 #
-# Healthcheck is "/" — the image enables short URLs (a2enmod rewrite
-# + short-url.conf), so / serves the Main Page with a 200 once the
-# installer has run; Apache only starts after the install completes,
-# so the healthcheck never sees the pre-install state.
+# Healthcheck is "/health" — a static extensionless file in the
+# docroot (see Dockerfile). Railway's healthcheck does not follow
+# redirects ("/" 301s to the Main Page) and its healthcheckPath
+# validator rejects dots ("/index.php" is "Invalid input").
 #
 # No Docker HEALTHCHECK: rely on Railway's external healthcheckPath.
 FROM mediawiki@sha256:893c8186bb0e6d37736c90ad2d9addebcfccbf5b31f813b6e65d7dffc239d092
@@ -69,6 +69,14 @@ ENV MW_WIKI_NAME="My Wiki" \
     MW_ADMIN_USER="Admin" \
     MW_ADMIN_PASSWORD="" \
     MW_DB_NAME="mediawiki"
+
+# Healthcheck file: Railway's healthcheck does not follow redirects
+# and its healthcheckPath validator rejects dots ("/index.php" is
+# "Invalid input"), while MediaWiki's "/" 301-redirects to the Main
+# Page — so no stock MediaWiki URL works as a healthcheck. This
+# extensionless static file is served as-is with a 200 (the short-URL
+# rewrite only fires when the file does not exist).
+COPY health /var/www/html/health
 
 COPY entrypoint.sh /railway-entrypoint.sh
 RUN chmod +x /railway-entrypoint.sh

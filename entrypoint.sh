@@ -13,6 +13,16 @@
 # - $wgServer is re-derived from the live RAILWAY_PUBLIC_DOMAIN on
 #   every boot (Spliit/Grist lesson): the first boot may run before a
 #   domain attaches, and the sed below picks it up on the next boot.
+# - $wgScriptPath is forced to "" (root install) on every boot: the
+#   first e2e install passed --scriptpath=/, which writes
+#   $wgScriptPath = "/" and makes $wgScript "//index.php" — a
+#   protocol-relative URL that breaks every internal link (found
+#   2026-12-01, before any publish).
+# - Apache MPM: the php:8.3-apache base disables mpm_event at build
+#   time, but the first e2e boot died with AH00534 "More than one MPM
+#   loaded" — so the entrypoint now logs the enabled MPMs and
+#   force-disables event/worker + enables prefork (mod_php requires
+#   prefork) before starting Apache.
 # - Uploads live on the volume: the docroot images/ dir is replaced
 #   with a symlink to /data/images (contents, if any, are moved
 #   first), so uploads survive redeploys.
@@ -50,7 +60,7 @@ if [ ! -f /data/LocalSettings.php ]; then
     --dbname="${MW_DB_NAME:-mediawiki}" \
     --confpath=/data \
     --server="$SERVER" \
-    --scriptpath=/ \
+    --scriptpath= \
     --lang=en \
     --pass="$MW_ADMIN_PASSWORD" \
     "${MW_WIKI_NAME:-My Wiki}" \
@@ -63,9 +73,19 @@ if [ ! -L /var/www/html/LocalSettings.php ]; then
   ln -s /data/LocalSettings.php /var/www/html/LocalSettings.php
 fi
 
-# 5. Re-derive $wgServer from the live public domain on every boot.
+# 5. Re-derive $wgServer from the live public domain on every boot,
+#    and force $wgScriptPath to "" (root install — heals the first
+#    e2e install, which wrote "/").
 if [ -n "$RAILWAY_PUBLIC_DOMAIN" ]; then
   sed -i "s|^\$wgServer = .*|\$wgServer = \"https://${RAILWAY_PUBLIC_DOMAIN}\";|" /data/LocalSettings.php
 fi
+sed -i 's|^\$wgScriptPath = .*|$wgScriptPath = "";|' /data/LocalSettings.php
+
+# 6. Apache MPM: log what is enabled, force prefork only (mod_php
+#    requires it), and verify the config before starting.
+echo "Enabled MPMs: $(ls /etc/apache2/mods-enabled/ | grep -o 'mpm_[a-z]*' | tr '\n' ' ')"
+a2dismod mpm_event mpm_worker 2>/dev/null || true
+a2enmod mpm_prefork 2>/dev/null || true
+apache2ctl configtest || true
 
 exec apache2-foreground

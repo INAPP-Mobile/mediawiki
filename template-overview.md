@@ -40,7 +40,7 @@ What gets deployed:
 | Plan | Hobby; one service |
 | Port | Railway's injected `PORT`, honored on every boot (default 8080) |
 | Persistence | One Railway volume at `/data` |
-| Healthcheck | `/` (unauthenticated 200 when the wiki is ready) |
+| Healthcheck | `/health` (static file, unauthenticated 200 when Apache is up) |
 
 | Variable | Value | Notes |
 |---|---|---|
